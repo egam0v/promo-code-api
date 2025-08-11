@@ -1,0 +1,419 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "Promo-kod API",
+        "description": "Promo-kod va chegirmalar boshqaruv tizimi uchun API hujjatlar",
+        "contact": {
+            "email": "support@example.com"
+        },
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "http://localhost:8000",
+            "description": "Local server"
+        }
+    ],
+    "paths": {
+        "/api/login": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Foydalanuvchi login",
+                "operationId": "a3b306d14572d1f4bd6c064b3233e7b8",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "email",
+                                    "password"
+                                ],
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "user@example.com"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "secret123"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Muvaffaqiyatli login",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "token": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Xato login yoki parol"
+                    }
+                }
+            }
+        },
+        "/api/logout": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Foydalanuvchi logout",
+                "operationId": "fe8f3429cd6979b3b4517e186505f9f9",
+                "responses": {
+                    "200": {
+                        "description": "Muvaffaqiyatli chiqish"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/promo-codes": {
+            "post": {
+                "tags": [
+                    "PromoCodes"
+                ],
+                "summary": "Yangi promo-kodlar yaratish",
+                "operationId": "19888c8677883a0484492ca0ffc5772d",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "promotion_id",
+                                    "codes",
+                                    "usage_limit",
+                                    "is_active"
+                                ],
+                                "properties": {
+                                    "promotion_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "codes": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "example": [
+                                            "SUMMER2025",
+                                            "WELCOME10"
+                                        ]
+                                    },
+                                    "usage_limit": {
+                                        "type": "integer",
+                                        "example": 100
+                                    },
+                                    "min_order_sum": {
+                                        "type": "number",
+                                        "format": "float",
+                                        "example": 50,
+                                        "nullable": true
+                                    },
+                                    "is_active": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Promo-kodlar yaratildi"
+                    },
+                    "422": {
+                        "description": "Validatsiya xatosi"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/promo-codes/{code}/validate": {
+            "post": {
+                "tags": [
+                    "PromoCodes"
+                ],
+                "summary": "Promo-kodni buyurtma uchun validatsiya qilish",
+                "operationId": "c9bef379c41067119a55eac27f1496b7",
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "customer_id",
+                                    "order_total"
+                                ],
+                                "properties": {
+                                    "customer_id": {
+                                        "type": "integer",
+                                        "example": 123
+                                    },
+                                    "order_total": {
+                                        "type": "number",
+                                        "format": "float",
+                                        "example": 150.75
+                                    },
+                                    "cart_items": {
+                                        "type": "array",
+                                        "items": {},
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Validatsiya muvaffaqiyatli"
+                    },
+                    "422": {
+                        "description": "Validatsiya xatosi"
+                    },
+                    "404": {
+                        "description": "Promo-kod topilmadi"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/promotions": {
+            "post": {
+                "tags": [
+                    "Promotions"
+                ],
+                "summary": "Yangi promo-aksiya yaratish",
+                "operationId": "c5b5ba49e5994f2d974cc4ca2ec9fa41",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name",
+                                    "type",
+                                    "start_date",
+                                    "end_date",
+                                    "is_active"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Summer Sale"
+                                    },
+                                    "type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "percentage",
+                                            "fixed",
+                                            "free_delivery"
+                                        ],
+                                        "example": "percentage"
+                                    },
+                                    "value": {
+                                        "type": "number",
+                                        "format": "float",
+                                        "example": 10.5,
+                                        "nullable": true
+                                    },
+                                    "start_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2025-06-01"
+                                    },
+                                    "end_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2025-06-30"
+                                    },
+                                    "is_active": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Promo aksiya yaratildi"
+                    },
+                    "422": {
+                        "description": "Validatsiya xatosi"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/promotions/{id}/activate": {
+            "patch": {
+                "tags": [
+                    "Promotions"
+                ],
+                "summary": "Promo aksiyani faollashtirish yoki to‘xtatish",
+                "operationId": "dca2c6c8f209fbe9bae7c495a0af63d9",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "is_active"
+                                ],
+                                "properties": {
+                                    "is_active": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Status yangilandi"
+                    },
+                    "404": {
+                        "description": "Promo aksiya topilmadi"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/promo-codes/usage-statistics": {
+            "get": {
+                "tags": [
+                    "Reports"
+                ],
+                "summary": "Promo-kodlar bo‘yicha foydalanish statistikasi",
+                "operationId": "9bdf75e1509f354c87e4c7b44b86f732",
+                "responses": {
+                    "200": {
+                        "description": "Foydalanish statistikasi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "properties": {
+                                            "promo_code": {
+                                                "type": "string"
+                                            },
+                                            "used_count": {
+                                                "type": "integer"
+                                            },
+                                            "users": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "dates": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string",
+                                                    "format": "date"
+                                                }
+                                            }
+                                        },
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Auth",
+            "description": "Foydalanuvchi autentifikatsiyasi"
+        },
+        {
+            "name": "PromoCodes",
+            "description": "Promo kodlarni boshqarish"
+        },
+        {
+            "name": "Promotions",
+            "description": "Promo aksiyalarni boshqarish"
+        },
+        {
+            "name": "Reports",
+            "description": "Promo-kodlar bo‘yicha statistikalar"
+        }
+    ]
+}
