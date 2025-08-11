@@ -1,69 +1,99 @@
 <?php
+
 namespace App\Services;
 
 use App\Models\PromoCode;
 use App\Models\PromoCodeUsage;
 use Illuminate\Support\Facades\DB;
-use Exception;
+use Illuminate\Validation\ValidationException;
 
 class PromoCodeService
 {
-    public function validatePromoCode(string $code, int $customerId, float $orderTotal): bool
+    public function validateAndUse(string $code, int $customerId, float $orderTotal): array
     {
-        $promoCode = PromoCode::with('promotion')->where('code', $code)->where('is_active', true)->first();
+        return DB::transaction(function () use ($code, $customerId, $orderTotal) {
+            // Lock promo code row to avoid race condition
+            $promo = PromoCode::where('code', $code)
+                ->lockForUpdate()
+                ->first();
 
-        if (!$promoCode) {
-            throw new Exception("Promo code not found or inactive.");
-        }
+            if (! $promo) {
+                throw ValidationException::withMessages(['code' => 'Promo code not found.']);
+            }
 
-        $promotion = $promoCode->promotion;
+            if ($promo->status !== 'active') {
+                throw ValidationException::withMessages(['code' => 'Promo code is not active.']);
+            }
 
-        $today = now()->toDateString();
+            $promotion = $promo->promotion;
+            $today = now()->toDateString();
+            if (! $promotion || ! $promotion->is_active || $promotion->start_date > $today || $promotion->end_date < $today) {
+                throw ValidationException::withMessages(['code' => 'Promotion is not active.']);
+            }
 
-        if (!$promotion->is_active || $promotion->start_date > $today || $promotion->end_date < $today) {
-            throw new Exception("Promotion is not active.");
-        }
+            if ($promo->min_order_sum !== null && $orderTotal < $promo->min_order_sum) {
+                throw ValidationException::withMessages(['order_total' => 'Order total is less than minimum required.']);
+            }
 
-        if ($promoCode->used_count >= $promoCode->usage_limit) {
-            // Avtomatik deaktivatsiya
-            $promoCode->update(['is_active' => false]);
-            throw new Exception("Promo code usage limit reached.");
-        }
+            $usage = PromoCodeUsage::where('promo_code_id', $promo->id)
+                ->where('customer_id', $customerId)
+                ->lockForUpdate()
+                ->first();
 
-        if ($promoCode->min_order_sum !== null && $orderTotal < $promoCode->min_order_sum) {
-            throw new Exception("Order total is less than minimum required for this promo code.");
-        }
+            if ($usage && $usage->usage_count >= $promo->usage_limit) {
+                $promo->update(['status' => 'inactive']);
+                throw ValidationException::withMessages(['code' => 'You have already used this promo code the maximum number of times.']);
+            }
 
-        $used = PromoCodeUsage::where('promo_code_id', $promoCode->id)
-            ->where('customer_id', $customerId)
-            ->exists();
+            if (!$usage) {
+                $usage = PromoCodeUsage::create([
+                    'promo_code_id' => $promo->id,
+                    'customer_id' => $customerId,
+                    'usage_count' => 0,
+                ]);
+            }
 
-        if ($used) {
-            throw new Exception("You have already used this promo code.");
-        }
+            $usage->increment('usage_count');
 
-        return true;
+            $promo->increment('used_count');
+
+            $totalUsage = PromoCodeUsage::where('promo_code_id', $promo->id)->sum('usage_count');
+
+            if ($totalUsage >= $promo->usage_limit) {
+                $promo->update(['status' => 'inactive']);
+            }
+
+            return [
+                'valid' => true,
+                'message' => 'Promo code applied successfully.',
+                'promo_code' => $promo->code,
+            ];
+        }, 5);
     }
 
-    public function applyPromoCode(string $code, int $customerId, int $orderId, float $orderTotal, array $cartItems)
+    public function createPromoCodes(int $promotionId, array $codes, int $usageLimit, ?float $minOrderSum, bool $isActive = true): array
     {
-        DB::transaction(function () use ($code, $customerId, $orderId, $orderTotal, $cartItems) {
-            $this->validatePromoCode($code, $customerId, $orderTotal);
+        $created = [];
 
-            $promoCode = PromoCode::where('code', $code)->first();
+        DB::transaction(function () use ($promotionId, $codes, $usageLimit, $minOrderSum, $isActive, &$created) {
+            foreach ($codes as $raw) {
+                $code = strtoupper(trim($raw));
+                if (empty($code)) continue;
+                if (PromoCode::where('code', $code)->exists()) continue;
 
-            PromoCodeUsage::create([
-                'promo_code_id' => $promoCode->id,
-                'customer_id' => $customerId,
-                'order_id' => $orderId,
-                'used_at' => now(),
-            ]);
+                $promo = PromoCode::create([
+                    'code' => $code,
+                    'promotion_id' => $promotionId,
+                    'usage_limit' => $usageLimit,
+                    'used_count' => 0,
+                    'min_order_sum' => $minOrderSum,
+                    'status' => $isActive ? 'active' : 'inactive',
+                ]);
 
-            $promoCode->increment('used_count');
-
-            if ($promoCode->used_count >= $promoCode->usage_limit) {
-                $promoCode->update(['is_active' => false]);
+                $created[] = $promo;
             }
         });
+
+        return $created;
     }
 }

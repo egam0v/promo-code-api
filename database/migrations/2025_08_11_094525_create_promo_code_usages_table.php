@@ -14,10 +14,12 @@ return new class extends Migration
         Schema::create('promo_code_usages', function (Blueprint $table) {
             $table->id();
             $table->foreignId('promo_code_id')->constrained()->cascadeOnDelete();
-            $table->unsignedBigInteger('customer_id'); // foydalanuvchi id
-            $table->unsignedBigInteger('order_id');
-            $table->timestamp('used_at');
+            $table->unsignedBigInteger('customer_id');
+            $table->integer('usage_count')->default(0);
             $table->timestamps();
+
+            $table->unique(['promo_code_id', 'customer_id']);
+            $table->index(['promo_code_id', 'customer_id']);
         });
     }
 

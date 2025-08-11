@@ -17,6 +17,7 @@ class PromoCodeController extends Controller
 
     public function __construct(PromoCodeService $service)
     {
+        $this->middleware('auth:sanctum')->except(['showValidateForm', 'validateForm']);
         $this->service = $service;
     }
 
@@ -130,19 +131,15 @@ class PromoCodeController extends Controller
         return view('promo_codes.check');
     }
 
-    public function validateForm(Request $request): RedirectResponse
+    public function validateForm(ValidatePromoCodeRequest $request)
     {
-    $data = $request->validate([
-        'code' => 'required|string',
-        'customer_id' => 'required|integer',
-        'order_total' => 'required|numeric',
-    ]);
-
-    try {
-        $this->service->validatePromoCode($data['code'], $data['customer_id'], $data['order_total']);
-        return redirect()->back()->with(['message' => 'Promo-kod yaroqli.', 'valid' => true]);
-    } catch (\Exception $e) {
-        return redirect()->back()->with(['message' => $e->getMessage(), 'valid' => false]);
+        try {
+            $res = $this->service->validateAndUse($request->code, $request->customer_id, (float) $request->order_total);
+            return back()->with(['message' => $res['message'], 'valid' => true]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return back()->with(['message' => $e->getMessage(), 'valid' => false])->withErrors($e->errors());
+        } catch (\Exception $e) {
+            return back()->with(['message' => $e->getMessage(), 'valid' => false]);
+        }
     }
-}
 }

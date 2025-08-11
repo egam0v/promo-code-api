@@ -2,23 +2,19 @@
 
 namespace Database\Seeders;
 
-use App\Models\Promotion;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use App\Models\Promotion;
 
 class PromotionSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
-    public function run(): void
+    public function run()
     {
-            Promotion::create([
-            'name' => 'Summer Sale',
+        Promotion::factory()->create([
+            'name' => 'Starter Promo',
             'type' => 'percentage',
-            'value' => 15,
-            'start_date' => now()->subDays(10),
-            'end_date' => now()->addDays(10),
+            'value' => 10,
+            'start_date' => now()->subDay(),
+            'end_date' => now()->addMonth(),
             'is_active' => true,
         ]);
     }

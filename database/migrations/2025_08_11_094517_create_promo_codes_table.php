@@ -15,11 +15,13 @@ return new class extends Migration
             $table->id();
             $table->string('code')->unique();
             $table->foreignId('promotion_id')->constrained()->cascadeOnDelete();
-            $table->integer('usage_limit');
+            $table->integer('usage_limit')->default(1);
             $table->integer('used_count')->default(0);
-            $table->decimal('min_order_sum', 8, 2)->nullable();
-            $table->boolean('is_active')->default(true);
+            $table->decimal('min_order_sum', 10, 2)->nullable();
+            $table->enum('status', ['active', 'inactive', 'expired'])->default('active');
             $table->timestamps();
+
+            $table->index('status');
         });
     }
 

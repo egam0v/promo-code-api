@@ -6,9 +6,15 @@ use Illuminate\Database\Eloquent\Model;
 
 class PromoCodeUsage extends Model
 {
-    protected $fillable = ['promo_code_id', 'customer_id', 'order_id', 'used_at'];
+    protected $fillable = [
+        'promo_code_id',
+        'customer_id',
+        'usage_count',
+    ];
 
-    public $timestamps = false;
+    protected $casts = [
+        'usage_count' => 'integer',
+    ];
 
     public function promoCode()
     {
