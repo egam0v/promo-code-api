@@ -14,7 +14,7 @@ services:
     environment:
       - APP_ENV=local
       - APP_DEBUG=true
-      - APP_KEY=base64:2xVBhMnrlYFmtbnoelZ+Xep5Cqw7SxBGWLXcRfoOlGI=
+      - APP_KEY=base64:YOUR_APP_KEY_HERE
       - DB_HOST=db
       - DB_PORT=3306
       - DB_DATABASE=promo_db
